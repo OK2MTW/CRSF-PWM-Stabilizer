@@ -66,6 +66,12 @@ arrow (X axis) pointing forward or backward. Four orientations can be chosen in
 [Parameters](Parameters#sensor) (Up/Down, X forward/back). Soft foam tape helps
 against motor vibrations; a loose sensor makes the stabilizer worse than none.
 
+**Compass:** if you want a reliable heading, mount the GY-86 away from the
+power wires battery → ESC → motor (usually at least 10 cm, 5 cm can be
+enough) and not right on top of servo wires. Close to them the compass is only
+a rough indicator; stabilization is not affected. See
+[Telemetry, GPS and compass](Telemetry-GPS-and-Compass#where-to-mount-the-gy-86-for-a-usable-compass).
+
 ### GPS (UART2, optional)
 
 | Board pad | GPS pad |

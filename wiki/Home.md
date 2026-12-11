@@ -39,8 +39,9 @@ The project started while working on
 [FlightControler](https://github.com/OK2MTW/FlightControler) (ESP32-C3 stabilizer
 placed in front of a Matek CRSF-PWM-6). The question was whether the small
 STM32G031 on the Matek board could do the job alone. It is meant as a
-do-it-yourself counterpart to stabilized receivers such as the FrSky Archer
-SR6 / SR8 and Archer Plus series, for ExpressLRS users.
+do-it-yourself counterpart to stabilized receivers such as the FrSky S6R /
+S8R, their successors Archer SR6 / SR8 and the Archer Plus series, for
+ExpressLRS users.
 
 | | |
 | --- | --- |

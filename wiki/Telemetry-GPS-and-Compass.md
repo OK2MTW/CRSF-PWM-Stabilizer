@@ -79,5 +79,20 @@ the heading for the screen and for finding the model.
 - **Declination** (*Sensor → Declination*) converts magnetic to true north.
 - Without calibration the heading is not sent (Yaw = −3.277, screens show
   `---`); `mscmp` then uses the GPS course above 5 km/h.
-- Motor currents and metal near the GY-86 disturb the compass. Calibrate with
-  everything installed.
+- Calibrate with everything installed.
+
+### Where to mount the GY-86 for a usable compass
+
+Every wire carrying current makes a magnetic field that the compass sees on
+top of the Earth's field:
+
+- The **power wires from the battery through the ESC to the motor** carry high
+  currents and disturb the compass most. Keep the GY-86 **away from them –
+  usually at least 10 cm**; 5 cm can already be enough.
+- **Servo wires** also make a magnetic field, a smaller one.
+- The heading changes with throttle when the sensor is too close: compare the
+  heading with the motor off and at half throttle (propeller removed).
+
+If the GY-86 sits right next to the board, the ESC or the battery wires (which
+is fine for stabilization), treat the compass only as a **rough indicator**.
+Stabilization does not use it, so this never affects flying.

@@ -36,7 +36,7 @@ supported by** Mateksys (Matek Systems), FrSky, ExpressLRS, EdgeTX, Waveshare,
 STMicroelectronics or any other company or project named here.
 
 - "Matek", "Mateksys" and "CRSF-PWM-6" are names of Matek Systems. "FrSky",
-  "Archer" and "SR6"/"SR8" are names of FrSky Electronic Co., Ltd. "ExpressLRS",
+  "S6R"/"S8R", "Archer" and "SR6"/"SR8" are names of FrSky Electronic Co., Ltd. "ExpressLRS",
   "EdgeTX", "STM32", "ST-Link", "u-blox" and all other names are the property of
   their respective owners. They are used only to describe compatibility.
 - This project contains **no code, firmware or files from Matek Systems**. It is

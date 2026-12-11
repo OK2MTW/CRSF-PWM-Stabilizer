@@ -26,8 +26,9 @@ without the ESP32 at all, only on the small STM32 that is already on the Matek
 board?*
 
 It can. The result is a do-it-yourself counterpart to stabilized receivers such
-as the **FrSky Archer SR6 / SR8** and the newer **Archer Plus** series, but for
-ExpressLRS: a 1.3 g board, a cheap GY-86, and your own receiver.
+as the **FrSky S6R / S8R**, their successors **Archer SR6 / SR8** and the newer
+**Archer Plus** series, but for ExpressLRS: a 1.3 g board, a cheap GY-86, and
+your own receiver.
 
 ## Features
 
@@ -48,7 +49,9 @@ ExpressLRS: a 1.3 g board, a cheap GY-86, and your own receiver.
   model. ARM/DISARM on a channel (default CH5, the ELRS arm channel).
 - **Telemetry** to EdgeTX: attitude (pitch, roll), flight mode, barometric
   altitude and vario (MS5611), battery voltage, optional current and capacity,
-  compass heading (HMC5883L, telemetry only) and **GPS** (optional).
+  compass heading (HMC5883L, telemetry only; needs distance from the power
+  wires, see the [wiki](https://github.com/OK2MTW/CRSF-PWM-Stabilizer/wiki/Telemetry-GPS-and-Compass#compass-optional-telemetry-only))
+  and **GPS** (optional).
 - **All settings over ELRS** as CRSF parameters, plus own Lua scripts with live
   adjustment of values.
 - **Firmware update over the radio link** from the transmitter's SD card,

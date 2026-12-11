@@ -105,7 +105,9 @@ and [Parameters](Parameters#stabilization).
 ## 8. Compass calibration (optional, telemetry only)
 
 The compass is used **only for telemetry** (heading on the screen, finding the
-model). Stabilization never uses it.
+model). Stabilization never uses it. For a reliable heading the GY-86 must be
+away from the battery / ESC / motor wires
+([where to mount it](Telemetry-GPS-and-Compass#where-to-mount-the-gy-86-for-a-usable-compass)).
 
 *Sensor → Compass cal.*: `OK, rotate the model` → OK, then turn the model
 (with everything installed, away from metal) slowly in all directions: around
