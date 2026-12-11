@@ -1,0 +1,14 @@
+# build outputs (released on GitHub Releases, not in git)
+build/
+dist/
+
+# tools
+node_modules/
+__pycache__/
+*.pyc
+
+# editors / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

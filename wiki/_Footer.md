@@ -1,0 +1,1 @@
+Experimental, not flight-tested, no warranty. © 2026 OK2MTW · wiki under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) · not affiliated with Matek Systems, FrSky, ExpressLRS or EdgeTX

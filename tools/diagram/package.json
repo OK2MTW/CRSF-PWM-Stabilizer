@@ -1,0 +1,8 @@
+{
+  "name": "crsf-pwm-stabilizer-diagrams",
+  "private": true,
+  "type": "module",
+  "description": "Wiring diagrams for the README and the wiki (SVG + PNG)",
+  "scripts": { "build": "node wiring.mjs" },
+  "dependencies": { "playwright-core": "^1.49.0" }
+}
