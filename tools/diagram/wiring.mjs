@@ -41,7 +41,7 @@ function kit() {
     add(`<polyline points="${pts(q)}" fill="none" stroke="${c}" stroke-width="4" stroke-linejoin="round"${o.dash ? ` stroke-dasharray="${o.dash}"` : ''}/>`);
   });
   const legend = (x, y, rows) => {
-    box(x, y, 300, 34 + rows.length * 28, '#f6f7f9', { stroke: '#ccc' });
+    box(x, y, 280, 34 + rows.length * 28, '#f6f7f9', { stroke: '#ccc' });
     txt(x + 20, y + 26, 'Wire colors', { size: 15, bold: true });
     rows.forEach(([c, label, dash], i) => {
       const yy = y + 56 + i * 28;
@@ -54,7 +54,7 @@ function kit() {
 
 // ---------------------------------------------------------------- wiring
 function wiring() {
-  const W = 1300, H = 1080;
+  const W = 1300, H = 1180;
   const k = kit();
   const { add, txt, wire, dot, pad, box, cable } = k;
   add(`<rect width="${W}" height="${H}" fill="#fff"/>`);
@@ -120,29 +120,30 @@ function wiring() {
   const S = { x: 1060, y: 560, w: 150, h: 130 };
   box(S.x, S.y, S.w, S.h, '#2a2a2a', { stroke: '#111' });
   add(`<rect x="1120" y="575" width="80" height="80" rx="4" fill="#d8c070"/>`);
-  txt(S.x + S.w, S.y + S.h + 22, 'GPS (optional; u-blox, CASIC or NMEA)', { anchor: 'end', size: 15, bold: true });
+  txt(S.x + S.w, S.y + S.h + 22, 'GPS (optional)', { anchor: 'end', size: 15, bold: true });
   const SP = { VCC: [1072, 580], GND: [1072, 608], TX: [1072, 636], RX: [1072, 664] };
-  // ---- GY-86 (pads on the top edge) ----
-  const G = { x: 740, y: 810, w: 280, h: 110 };
-  const GPADS = ['VCC_IN', '3.3V', 'GND', 'SCL', 'SDA', 'FSYNC', 'INTA', 'DRDY'];
+  // ---- GY-86 (pads on the top edge, turned so that SDA/SCL face the board) ----
+  const G = { x: 700, y: 880, w: 280, h: 110 };
+  const GPADS = ['DRDY', 'INTA', 'FSYNC', 'SDA', 'SCL', 'GND', '3.3V', 'VCC_IN'];
   const MAIN = ['VCC_IN', 'GND', 'SCL', 'SDA'];
   const gPad = n => [G.x + 24 + GPADS.indexOf(n) * 33, G.y + 18];
   box(G.x, G.y, G.w, G.h, C.board, { stroke: C.boardEdge });
   txt(G.x + G.w / 2, G.y + G.h + 22, 'GY-86 (MPU-6050, HMC5883L, MS5611)', { anchor: 'middle', size: 15, bold: true });
-  add(`<rect x="${G.x + 40}" y="${G.y + 58}" width="38" height="38" fill="#111"/><rect x="${G.x + 120}" y="${G.y + 62}" width="44" height="30" rx="3" fill="#ccc"/><rect x="${G.x + 210}" y="${G.y + 64}" width="26" height="26" fill="#111"/>`);
+  add(`<rect x="${G.x + 44}" y="${G.y + 64}" width="26" height="26" fill="#111"/><rect x="${G.x + 116}" y="${G.y + 62}" width="44" height="30" rx="3" fill="#ccc"/><rect x="${G.x + 202}" y="${G.y + 58}" width="38" height="38" fill="#111"/>`);
   GPADS.forEach(n => txt(gPad(n)[0], gPad(n)[1] + 24, n, { anchor: 'middle', size: 10, fill: MAIN.includes(n) ? '#fff' : '#9fb4e0', bold: MAIN.includes(n) }));
-  // ---- board back side inset (I2C and SWD pads) ----
-  const K = { x: 1060, y: 810, w: 220, h: 110 };
+  // ---- same board, back side: below the front side, same width ----
+  const K = { x: B.x, y: 800, w: B.w, h: 260 };
   box(K.x, K.y, K.w, K.h, C.board, { stroke: C.boardEdge, rx: 10 });
-  txt(K.x + K.w / 2, K.y + K.h + 22, 'same board, back side', { anchor: 'middle', size: 15, bold: true });
-  const KP = { DA: [K.x + 145, K.y + 18], CL: [K.x + 190, K.y + 18] };
+  txt(K.x + K.w / 2, K.y + K.h + 24, 'Matek CRSF-PWM-6 (back side)', { anchor: 'middle', size: 15, bold: true });
+  const KP = { CL: [K.x + K.w - 20, K.y + 30], DA: [K.x + K.w - 20, K.y + 60] };
+  Object.entries(KP).forEach(([n, [x, y]]) => txt(x - 14, y + 5, n, { anchor: 'end', fill: '#fff', size: 13, bold: true }));
+  txt(K.x + K.w - 14, K.y + 90, 'I2C (no pull-ups)', { anchor: 'end', fill: '#c4d4f4', size: 11 });
   ['C', 'G', 'D', '3', 'Bt', 'Rst'].forEach((n, i) => {
-    pad(K.x + 20, K.y + 12 + i * 17, 5.5, true);
-    txt(K.x + 32, K.y + 16 + i * 17, n, { fill: '#c4d4f4', size: 10.5 });
+    const x = K.x + 50 + i * 46, y = K.y + K.h - 40;
+    pad(x, y, 7, true);
+    txt(x, y - 16, n, { anchor: 'middle', fill: '#c4d4f4', size: 12 });
   });
-  txt(K.x + 60, K.y + 80, 'SWD pads', { fill: '#c4d4f4', size: 11 });
-  txt(K.x + 60, K.y + 94, '(first flashing)', { fill: '#c4d4f4', size: 11 });
-  Object.entries(KP).forEach(([n, [x, y]]) => { pad(x, y); txt(x, y + 26, n, { anchor: 'middle', fill: '#fff', size: 12, bold: true }); });
+  txt(K.x + K.w / 2, K.y + K.h - 80, 'SWD pads (ST-Link, first flashing only)', { anchor: 'middle', fill: '#c4d4f4', size: 11 });
 
   // ---- wires: receiver ----
   wire([P.Ga, [1000, 360], [1000, RP.GND[1]], RP.GND], C.gnd);
@@ -153,30 +154,30 @@ function wiring() {
   // ---- wires: GY-86 power from the 4V5 / G wires of UART2 ----
   wire([[gPad('VCC_IN')[0], 590], gPad('VCC_IN')], C.v45);
   wire([[gPad('GND')[0], 630], gPad('GND')], C.gnd);
-  dot(gPad('VCC_IN')[0], 590, C.v45);
-  dot(gPad('GND')[0], 630, C.gnd);
   // ---- wires: I2C to the back side ----
-  wire([gPad('SCL'), [gPad('SCL')[0], 770], [KP.CL[0], 770], KP.CL], C.scl);
-  wire([gPad('SDA'), [gPad('SDA')[0], 785], [KP.DA[0], 785], KP.DA], C.sda);
+  wire([gPad('SCL'), [gPad('SCL')[0], KP.CL[1]], KP.CL], C.scl);
+  wire([gPad('SDA'), [gPad('SDA')[0], KP.DA[1]], KP.DA], C.sda);
   // ---- wires: GPS ----
   wire([P.Gb, [1000, 630], [1000, SP.GND[1]], SP.GND], C.gnd);
   wire([P['4V5b'], [980, 590], [980, SP.VCC[1]], SP.VCC], C.v45);
   wire([P.Tx2, [1030, 510], [1030, SP.RX[1]], SP.RX], C.out, { dash: '' });
   wire([SP.TX, [1015, 636], [1015, 550], P.Rx2], C.inp);
   // ---- device pads on top of the wires ----
+  dot(gPad('VCC_IN')[0], 590, C.v45);
+  dot(gPad('GND')[0], 630, C.gnd);
   Object.entries(RP).forEach(([n, [x, y]]) => { pad(x, y); txt(x + 14, y + 4, n, { fill: '#fff', size: 12 }); });
   Object.entries(SP).forEach(([n, [x, y]]) => { pad(x, y); txt(x + 14, y + 4, n, { fill: '#fff', size: 12 }); });
   GPADS.forEach(n => pad(...gPad(n), 6, !MAIN.includes(n)));
   [...Object.values(P), ...Object.values(KP)].forEach(([x, y]) => pad(x, y));
 
-  k.legend(40, 800, [[C.v5, '5 V (BEC of the ESC)'], [C.v45, '4V5 pad (5 V − 0.3 V)'], [C.gnd, 'GND (common ground)'],
+  k.legend(30, 800, [[C.v5, '5 V (BEC of the ESC)'], [C.v45, '4V5 pad (5 V − 0.3 V)'], [C.gnd, 'GND (common ground)'],
     [C.inp, 'signal into the board'], [C.out, 'signal out of the board'], [C.scl, 'I2C SCL'], [C.sda, 'I2C SDA']]);
   const notes = [
     'Power: the board has no regulator. 5 V comes from the BEC of the ESC through the CH3 connector (middle pins = 5 V rail).',
     'Receiver, GY-86 (VCC_IN, own 3.3 V regulator) and GPS are powered from the 4V5 pads – check their rated voltage.',
     'GPS and the USB-UART adapter share UART2 (Tx2/Rx2): connect only one of them. Without GPS, UART2 is the debug/flash port.',
   ];
-  notes.forEach((n, i) => txt(380, 1000 + i * 20, n, { size: 12.5 }));
+  notes.forEach((n, i) => txt(40, 1120 + i * 20, n, { size: 12.5 }));
   return { W, H, svg: svgDoc(W, H, k.out.join('')) };
 }
 
