@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-"""Build the FCBL bootloader and the stabilizer firmware, optionally package a release.
+"""Build the stabilizer firmware, optionally package a release.
 
-  python tools/build.py              # bootloader/build/fcbl.bin, firmware/build/mstab.bin
+The bootloader is not built here: bootloader/fcbl-X.Y.Z.bin is the released
+binary of the FCBL project (https://github.com/OK2MTW/FCBL), deployed by its
+tools/deploy.py.
+
+  python tools/build.py              # firmware/build/mstab.bin
   python tools/build.py --release    # + dist/ with the release files
 
 Needs arm-none-eabi-gcc (Arm GNU Toolchain) in PATH. On Windows the xPack GCC
@@ -54,6 +58,18 @@ def build(b, d, name, ld, sources):
     return open(binf, 'rb').read()
 
 
+def bootloader():
+    """Released FCBL binary deployed from the FCBL project (never built here)."""
+    f = sorted((p for p in glob.glob(os.path.join(ROOT, 'bootloader', 'fcbl-*.bin'))
+                if re.search(r'fcbl-\d+\.\d+\.\d+\.bin$', p)),
+               key=lambda p: tuple(int(x) for x in re.search(r'fcbl-(\d+)\.(\d+)\.(\d+)\.bin$', p).groups()))
+    if not f:
+        sys.exit('bootloader/fcbl-X.Y.Z.bin missing - deploy it from the FCBL project (tools/deploy.py)')
+    data = open(f[-1], 'rb').read()
+    print('bootloader %s, %d B' % (os.path.basename(f[-1]), len(data)))
+    return data
+
+
 def version():
     h = open(os.path.join(ROOT, 'firmware', 'board.h'), encoding='utf-8').read()
     v = [re.search(r'#define FW_VERSION_%s\s+(\d+)' % k, h).group(1) for k in ('MAJ', 'MIN', 'PAT')]
@@ -62,7 +78,7 @@ def version():
 
 def main():
     b = gcc_bin()
-    bl = build(b, 'bootloader', 'fcbl', 'bl.ld', [os.path.join(ROOT, 'bootloader', 'bl.c')])
+    bl = bootloader()
     app = build(b, 'firmware', 'mstab', 'app.ld', sorted(glob.glob(os.path.join(ROOT, 'firmware', '*.c'))))
     assert len(bl) <= APP_ADDR - BL_ADDR - 2048, 'bootloader too big'
     assert len(app) <= SETTINGS_ADDR - APP_ADDR, 'firmware too big'

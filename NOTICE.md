@@ -6,7 +6,8 @@ Copyright (c) 2026 OK2MTW.
 
 | Part | License |
 | --- | --- |
-| Source code: `firmware/`, `bootloader/`, `tools/`, transmitter Lua scripts in `transmitter/` | [PolyForm Noncommercial License 1.0.0](LICENSE.md) |
+| Source code: `firmware/`, `tools/`, transmitter Lua scripts in `transmitter/` | [PolyForm Noncommercial License 1.0.0](LICENSE.md) |
+| Bootloader binary `bootloader/fcbl-X.Y.Z.bin`, built from the [FCBL](https://github.com/OK2MTW/FCBL) project by the same author | PolyForm Noncommercial License 1.0.0 |
 | Documentation, wiki, drawings and images made for this project: `README.md`, `NOTICE.md`, `docs/`, `wiki/` | [Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International](LICENSE-docs.txt) (CC BY-NC-SA 4.0) |
 | Released binaries (`mstab-*.bin`, transmitter packages) | same as the source code they are built from (PolyForm Noncommercial 1.0.0) |
 

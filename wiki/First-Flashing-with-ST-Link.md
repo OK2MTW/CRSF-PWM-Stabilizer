@@ -8,7 +8,9 @@ USB-UART cable ([Firmware updates](Firmware-Updates)).
 > bootloader and firmware are deleted for good**. They cannot be read out
 > before (that is what the protection is for), and they are not available for
 > download. The board will no longer work as a plain CRSF-to-PWM converter with
-> Matek's firmware, and the manufacturer warranty very likely ends.
+> Matek's firmware, and the manufacturer warranty very likely ends. Matek's
+> firmware files can be loaded again later through the new bootloader, but
+> they switch the read protection on again at their first start.
 
 ## You need
 
@@ -54,7 +56,7 @@ or a poor clone.
 STM32_Programmer_CLI -c port=SWD freq=950 -w mstab-1.0.0-stlink.bin 0x08000000 -v
 ```
 
-The image contains the bootloader (FCBL v2) at `0x08000000`, an empty request
+The image contains the bootloader ([FCBL](https://github.com/OK2MTW/FCBL) 1.0.0) at `0x08000000`, an empty request
 page at `0x08002800` and the firmware at `0x08003000`. `-v` verifies the
 written data.
 

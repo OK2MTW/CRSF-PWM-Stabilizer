@@ -124,7 +124,7 @@ Step-by-step guide with pictures and troubleshooting:
 
 ### Updates: over the radio or a cable
 
-After the first flashing the board has its own bootloader (FCBL v2), so the
+After the first flashing the board has its own bootloader (FCBL 1.0.0), so the
 ST-Link is no longer needed:
 
 - **Over the radio link:** copy `mstab-X.Y.Z.bin` to `/FIRMWARE` on the
@@ -187,9 +187,13 @@ rates other than the default, other transmitters and screen sizes.
 Needs Python 3 and the GNU Arm Embedded toolchain (`arm-none-eabi-gcc`).
 
 ```text
-python tools/build.py              # bootloader + firmware → firmware/build, bootloader/build
+python tools/build.py              # firmware → firmware/build (bootloader = released binary)
 python tools/build.py --release    # + release files in dist/
 ```
+
+The bootloader is a separate project, [FCBL](https://github.com/OK2MTW/FCBL)
+(source and specification); this repository contains only its released
+binary `bootloader/fcbl-1.0.0.bin`.
 
 More: [Building from source](https://github.com/OK2MTW/CRSF-PWM-Stabilizer/wiki/Building-from-Source).
 
@@ -202,7 +206,7 @@ protocol and troubleshooting.
 
 ## License
 
-- **Code** (firmware, bootloader, tools, Lua scripts):
+- **Code** (firmware, tools, Lua scripts; the bootloader binary from FCBL):
   [PolyForm Noncommercial 1.0.0](LICENSE.md).
 - **Documentation, wiki and images:**
   [CC BY-NC-SA 4.0](LICENSE-docs.txt).

@@ -1,7 +1,7 @@
 # Firmware updates
 
 After the [first flashing](First-Flashing-with-ST-Link) the board has its own
-bootloader (**FCBL v2**). New firmware can be installed without the ST-Link:
+bootloader (**FCBL 1.0.0**, protocol 2). New firmware can be installed without the ST-Link:
 
 - **A) over the radio link** from the transmitter's SD card (Tools script
   `msfw`), no cable at all,
@@ -48,8 +48,8 @@ the release notes say so.
 - With a valid firmware the bootloader returns to it after 60 s without any
   valid frame.
 
-The radio update needs the bootloader **FCBL v2** (installed by the `-stlink`
-image of this project). The protocol is described in
+The radio update needs the bootloader **FCBL 1.0.0** or newer (protocol 2,
+installed by the `-stlink` image of this project). The protocol is described in
 [Bootloader protocol](Bootloader-Protocol).
 
 ## B) Over a USB-UART cable (iobl.py)

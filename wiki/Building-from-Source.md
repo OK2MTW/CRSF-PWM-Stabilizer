@@ -16,9 +16,15 @@ integer math only (the Cortex-M0+ has no FPU).
 ## Build
 
 ```text
-python tools/build.py              # bootloader/build/fcbl.bin, firmware/build/mstab.bin
+python tools/build.py              # firmware/build/mstab.bin
 python tools/build.py --release    # + dist/ with all release files
 ```
+
+The bootloader is **not built here**. `bootloader/fcbl-1.0.0.bin` is the released
+binary of the [FCBL](https://github.com/OK2MTW/FCBL) project (source,
+specification, releases); `build.py` only puts it in front of the firmware in
+the `-stlink` image. A new bootloader version is built and released in FCBL
+and copied here by its `tools/deploy.py`.
 
 The version is taken from `firmware/board.h` (`FW_VERSION_MAJ/MIN/PAT`).
 `--release` creates:
@@ -34,7 +40,7 @@ The version is taken from `firmware/board.h` (`FW_VERSION_MAJ/MIN/PAT`).
 
 | Path | Content |
 | --- | --- |
-| `bootloader/` | FCBL v2 bootloader (`bl.c`, `bl.ld`), ≤ 10 kB at `0x08000000` |
+| `bootloader/` | FCBL 1.0.0 bootloader, binary only (`fcbl-1.0.0.bin`, source in [FCBL](https://github.com/OK2MTW/FCBL)), ≤ 10 kB at `0x08000000` |
 | `firmware/` | application at `0x08003000` |
 | `firmware/main.c` | main loop, link state, ARM, outputs, telemetry, debug output |
 | `firmware/attitude.c` | attitude estimate (gravity vector rotated by the gyro, pulled to the accelerometer, CORDIC atan2) |
