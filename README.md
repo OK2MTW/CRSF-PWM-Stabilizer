@@ -70,8 +70,8 @@ your own receiver.
 | optional | GPS on UART2 (u-blox, CASIC/ATGM336H or plain NMEA), current sensor 0–3.3 V, USB-UART adapter (3.3 V) |
 
 <p align="center">
-  <img src="https://www.mateksys.com/wp-content/uploads/2021/09/CRSF-PWM-6_2.jpg" alt="Matek CRSF-PWM-6 pinout (image: Matek Systems)" width="420"><br>
-  <sub>Matek CRSF-PWM-6 pinout. Image © Matek Systems, linked from
+  <img src="docs/img/crsf-pwm-6.webp" alt="Matek CRSF-PWM-6, top and bottom side" width="420"><br>
+  <sub>Matek CRSF-PWM-6, top and bottom side. Photo: the author. Product page:
   <a href="https://www.mateksys.com/?portfolio=crsf-pwm">mateksys.com</a>.</sub>
 </p>
 

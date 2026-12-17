@@ -12,9 +12,10 @@
 | Current sensor (optional) | analog output 0–3.3 V. **Untested** with a real sensor. |
 | USB-UART adapter (optional) | 3.3 V logic, for updates over a cable and the debug output. |
 
-<img src="https://www.mateksys.com/wp-content/uploads/2021/09/CRSF-PWM-6_2.jpg" alt="Matek CRSF-PWM-6 pinout (image: Matek Systems)" width="420">
+<img src="img/crsf-pwm-6.webp" alt="Matek CRSF-PWM-6, top and bottom side" width="420">
 
-<sub>Pinout of the Matek CRSF-PWM-6. Image © Matek Systems, linked from
+<sub>Matek CRSF-PWM-6, top side and bottom side (ST-Link pads C, G, D, 3 on the
+left). Photo: the author. Product page:
 [mateksys.com](https://www.mateksys.com/?portfolio=crsf-pwm).</sub>
 
 ## Wiring
