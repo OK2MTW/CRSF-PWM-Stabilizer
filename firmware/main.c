@@ -11,6 +11,7 @@
 #include "board.h"
 #include "uart.h"
 #include "crsf.h"
+#include "modid.h"
 #include "outputs.h"
 #include "systime.h"
 #include "settings.h"
@@ -458,6 +459,7 @@ int main(void) {
             if (cfg.cur_on) { ts(&t, " i="); ti(&t, param_cur_ma); ts(&t, " mah="); tu(&t, param_cap_mah); }
             ts(&t, " cal="); tu(&t, cfg.acc_valid); tu(&t, cfg.stick_valid);
             ts(&t, " m="); tu(&t, cfg.mount);
+            ts(&t, " id="); tu(&t, modid_get());
             ts(&t, " s="); ts(&t, sens_txt);
             ts(&t, "\r\n");
             // line by line, each only if there is room left for CRSF replies too
@@ -498,6 +500,11 @@ int main(void) {
                 else if (crsf_bl_version() < 2) r = 2;                  // FCBL v1 has no radio mode
                 crsf_cmd_reply(crsf_command_uart ? crsf_command_uart : &uart1, 0x83, &r, 1);
                 if (!r) t_radio = now | 1u;
+            }
+            if (c == CMD_FCIO_ID_SET) {
+                // module ID into the OTP (write once per double word): only on the ground
+                uint8_t r = !param_ground ? MODID_GROUND : !crsf_command_arg ? MODID_BAD : (uint8_t)modid_set(crsf_command_arg);
+                crsf_id_reply(crsf_command_uart ? crsf_command_uart : &uart1, 0xB1, r);
             }
         }
         if (t_radio && now - t_radio >= 150) {      // reply sent, then the bootloader in radio mode

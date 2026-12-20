@@ -8,7 +8,7 @@ to flash 1 s after the last change and survive firmware updates.
 
 | Item | Content |
 | --- | --- |
-| FW | firmware version |
+| FW | firmware version and, if set, the [module ID](Module-ID) (`1.1.0 ID2`) |
 | Voltage | battery voltage at the Vbat pad |
 | Sensors | found sensors: `MPU BARO MAG`, or `MPU not found` / `MPU error` |
 | ACC cal. | accelerometer calibration done: `yes` / `NO` |

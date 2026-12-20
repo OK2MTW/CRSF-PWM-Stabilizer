@@ -53,7 +53,7 @@ or a poor clone.
 ## 3. Write the image
 
 ```text
-STM32_Programmer_CLI -c port=SWD freq=950 -w mstab-1.0.0-stlink.bin 0x08000000 -v
+STM32_Programmer_CLI -c port=SWD freq=950 -w mstab-1.1.0-stlink.bin 0x08000000 -v
 ```
 
 The image contains the bootloader ([FCBL](https://github.com/OK2MTW/FCBL) 1.0.0) at `0x08000000`, an empty request
@@ -86,7 +86,7 @@ cleared).
 - The LED gives a **short flash once per second** (waiting for the receiver
   link), or is **solid** once the receiver is connected and bound.
 - In the ELRS Lua script (or the `mstab` Tools script) a device
-  **CRSF-PWM Stab** appears, *FW* shows `1.0.0`, *Sensors* lists `MPU BARO MAG`
+  **CRSF-PWM Stab** appears, *FW* shows `1.1.0`, *Sensors* lists `MPU BARO MAG`
   (depending on the GY-86).
 
 Continue with [Transmitter scripts](Transmitter-Scripts) and

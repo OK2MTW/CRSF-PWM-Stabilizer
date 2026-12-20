@@ -113,7 +113,7 @@ no way back** to the original firmware.
 
    ```text
    STM32_Programmer_CLI -c port=SWD freq=950 -ob RDP=0xAA
-   STM32_Programmer_CLI -c port=SWD freq=950 -w mstab-1.0.0-stlink.bin 0x08000000 -v
+   STM32_Programmer_CLI -c port=SWD freq=950 -w mstab-1.1.0-stlink.bin 0x08000000 -v
    ```
 
 3. **Power-cycle** the board (unplug the ST-Link). After a mass erase the
@@ -134,6 +134,11 @@ ST-Link is no longer needed:
   `python tools/iobl.py --port COMx --enter flash mstab-X.Y.Z.bin --go`.
 
 Settings and calibrations survive an update.
+
+Each board can carry its own number, the **module ID** (since 1.1.0, kept in
+the chip's write-once OTP memory, survives every reflash):
+`python tools/modid.py --port COMx get` / `set N --yes`. Details:
+[Module ID](https://github.com/OK2MTW/CRSF-PWM-Stabilizer/wiki/Module-ID).
 Details: [Firmware updates](https://github.com/OK2MTW/CRSF-PWM-Stabilizer/wiki/Firmware-Updates).
 
 ### Release files
@@ -168,6 +173,9 @@ are normal CRSF parameters). Guide:
 [Transmitter scripts](https://github.com/OK2MTW/CRSF-PWM-Stabilizer/wiki/Transmitter-Scripts).
 
 ## Status
+
+1.1.0 (module ID) bench-tested by the author: reading and setting the ID
+over the cable, ID shown in the debug output.
 
 Bench-tested by the author with version 0.7.x (the same code as 1.0.0, before
 the translation to English):

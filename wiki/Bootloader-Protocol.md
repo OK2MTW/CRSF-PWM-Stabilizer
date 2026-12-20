@@ -25,6 +25,8 @@ destination 0xC8) so that the tools can switch it into the bootloader:
 | 0x01 | enter the bootloader, cable mode (used by `iobl.py --enter`); only on the ground, otherwise ignored |
 | 0x02 | restart; only on the ground, otherwise ignored |
 | 0x03 | enter the bootloader, radio mode → reply 0x83: 0 OK, 1 refused (armed or throttle not low), 2 bootloader too old (protocol 1) |
-| 0x10 | PING → 0x90: state 0 (application), firmware version, FCBL version |
+| 0x10 | PING → 0x90: state 0 (application), firmware version, FCBL version; since 1.1.0 also device byte `'S'` (0x53) and the module ID (2 B LE) |
+| 0x30 | read the [module ID](Module-ID) → 0xB0 (since 1.1.0) |
+| 0x31 | set the [module ID](Module-ID) (OTP, write once) → 0xB1; only on the ground (since 1.1.0) |
 
 "On the ground" = disarmed, throttle low and motor output off.

@@ -12,6 +12,7 @@
 //   0x2D: dest, orig, id, value (1 B, FLOAT 4 B BE)
 // Commands: confirm (3) waits for OK, progress (2) Lua polls, ready (0) closes the box.
 #include "params.h"
+#include "modid.h"
 #include "crsf.h"
 #include "settings.h"
 #include "board.h"
@@ -133,7 +134,10 @@ static void build(unsigned id, ent_t *e) {
     if (id == P_FW) {
         head(e, 0, T_INFO, "FW");
         putnum(e, FW_VERSION_MAJ); put8(e, '.'); putnum(e, FW_VERSION_MIN); put8(e, '.');
-        putnum(e, FW_VERSION_PAT); put8(e, 0);
+        putnum(e, FW_VERSION_PAT);
+        uint16_t mid = modid_get();                 // module ID from the OTP (modid.c)
+        if (mid) { put8(e, ' '); put8(e, 'I'); put8(e, 'D'); putnum(e, mid); }
+        put8(e, 0);
     } else if (id == P_VBAT) {
         head(e, 0, T_INFO, "Voltage");
         uint32_t dv = (param_vbat_mv + 50u) / 100u;

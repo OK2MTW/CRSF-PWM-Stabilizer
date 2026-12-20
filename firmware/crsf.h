@@ -23,6 +23,9 @@
 #define CMD_FCIO_REBOOT         0x02
 #define CMD_FCIO_BL_RADIO       0x03    // Lua msfw: enter the bootloader in radio mode (reply 0x83)
 #define CMD_FCIO_PING           0x10    // Lua msfw: who answers (application 0x90 state 0, bootloader state 1)
+#define CMD_FCIO_ID_GET         0x30    // module ID -> 0xB0 (status, id, free OTP, UID), see modid.c
+#define CMD_FCIO_ID_SET         0x31    // id lo, id hi, 'I', 'D' -> 0xB1 (status, id, free OTP, UID); on the ground
+#define DEVICE_BYTE             0x53    // "S" in the PING reply (FC IO: 0x49 "I")
 
 typedef struct {
     uart_t  *uart;
@@ -36,6 +39,7 @@ extern volatile uint32_t crsf_rc_count;     // number of channel frames
 extern uart_t *crsf_active;                 // port the channels come from
 extern uint8_t crsf_command;                // received command (0 = none)
 extern uart_t *crsf_command_uart;           // where it came from
+extern uint16_t crsf_command_arg;           // CMD_FCIO_ID_SET: new ID (0 = invalid frame)
 
 void crsf_poll(crsf_port_t *p);
 void crsf_send(uart_t *u, uint8_t type, const uint8_t *payload, uint8_t n);
@@ -44,5 +48,6 @@ void crsf_send_text(uart_t *u, const char *s);
 void crsf_send_attitude(uart_t *u, int16_t pitch, int16_t roll, int16_t yaw);
 uint8_t crc8(uint8_t poly, uint8_t crc, const uint8_t *d, unsigned n);
 void crsf_cmd_reply(uart_t *u, uint8_t sub, const uint8_t *d, uint8_t n);   // 0x32 reply to Lua (EA <- C8, A5)
-unsigned crsf_bl_version(void);             // FCBL version (0 = v1 / unknown)
+unsigned crsf_bl_version(void);
+void crsf_id_reply(uart_t *u, uint8_t sub, uint8_t status);             // FCBL version (0 = v1 / unknown)
 void crsf_send_gps(uart_t *u, int32_t lat, int32_t lon, uint16_t spd, uint16_t hdg, int32_t alt_m, uint8_t sats);

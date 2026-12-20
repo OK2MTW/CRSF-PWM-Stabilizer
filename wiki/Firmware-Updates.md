@@ -63,7 +63,7 @@ Needs Python 3 and `pyserial` (`pip install pyserial`).
 3. Run:
 
    ```text
-   python tools/iobl.py --port COM5 --enter flash mstab-1.0.0.bin --go
+   python tools/iobl.py --port COM5 --enter flash mstab-1.1.0.bin --go
    ```
 
    `--enter` asks the running firmware to jump into the bootloader (CRSF

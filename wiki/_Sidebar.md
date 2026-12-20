@@ -15,4 +15,5 @@
 - [Troubleshooting](Troubleshooting)
 - [Building from source](Building-from-Source)
 - [Bootloader protocol](Bootloader-Protocol)
+- [Module ID](Module-ID)
 - [License and notices](License)

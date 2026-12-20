@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (c) 2026 OK2MTW
 #include "crsf.h"
+#include "modid.h"
 #include "board.h"
 #include "systime.h"
 #include "params.h"
@@ -11,6 +12,7 @@ volatile uint32_t crsf_rc_count;
 uart_t *crsf_active;
 uint8_t crsf_command;
 uart_t *crsf_command_uart;
+uint16_t crsf_command_arg;
 
 uint8_t crc8(uint8_t poly, uint8_t crc, const uint8_t *d, unsigned n) {
     while (n--) {
@@ -66,6 +68,15 @@ void crsf_cmd_reply(uart_t *u, uint8_t sub, const uint8_t *d, uint8_t n) {
     uint8_t c = crc8(0xBA, 0, &t, 1);
     p[4 + n] = crc8(0xBA, c, p, n + 4u);
     crsf_send(u, CRSF_FRAME_COMMAND, p, n + 5u);
+}
+
+// reply to the module ID commands: status, ID (LE), free OTP double words, 96-bit UID
+void crsf_id_reply(uart_t *u, uint8_t sub, uint8_t status) {
+    uint8_t d[16];
+    uint16_t id = modid_get();
+    d[0] = status; d[1] = (uint8_t)id; d[2] = (uint8_t)(id >> 8); d[3] = (uint8_t)modid_free();
+    modid_uid(&d[4]);
+    crsf_cmd_reply(u, sub, d, sizeof d);
 }
 
 unsigned crsf_bl_version(void) {
@@ -139,9 +150,16 @@ static void handle(crsf_port_t *p) {
         if (n >= 5 && pl[0] == CRSF_ADDR_SELF && pl[2] == CMD_ID_FCIO &&
             crc8(0xBA, 0, p->buf, n) == pl[n - 1]) {
             if (pl[3] == CMD_FCIO_PING) {               // reply right away: application, FW version, FCBL version
-                uint8_t d[5] = { 0, FW_VERSION_MAJ, FW_VERSION_MIN, FW_VERSION_PAT, (uint8_t)crsf_bl_version() };
+                // ... then device byte and module ID (LE, 0 = none), added in 1.1.0
+                uint16_t id = modid_get();
+                uint8_t d[8] = { 0, FW_VERSION_MAJ, FW_VERSION_MIN, FW_VERSION_PAT, (uint8_t)crsf_bl_version(),
+                                 DEVICE_BYTE, (uint8_t)id, (uint8_t)(id >> 8) };
                 crsf_cmd_reply(p->uart, 0x90, d, sizeof d);
+            } else if (pl[3] == CMD_FCIO_ID_GET) {
+                crsf_id_reply(p->uart, 0xB0, 0);
             } else {
+                if (pl[3] == CMD_FCIO_ID_SET)       // payload: id lo, id hi, 'I', 'D'
+                    crsf_command_arg = (n >= 9 && pl[6] == 'I' && pl[7] == 'D') ? (uint16_t)(pl[4] | pl[5] << 8) : 0;
                 crsf_command = pl[3];
                 crsf_command_uart = p->uart;
             }
