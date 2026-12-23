@@ -35,6 +35,10 @@ your own receiver.
 - **Three flight modes on one switch** (CH7): Off, Leveling (self-levels,
   limited bank and pitch), Stabilization (rate damping only, for experienced
   pilots and aerobatics).
+- **Attitude estimate that ignores acceleration** (since 1.2.0): a hand
+  launch, climb-out, braking, tail slide or a long turn does not tilt the
+  horizon, so Leveling does not push the nose down after the launch. See
+  [Attitude estimate](https://github.com/OK2MTW/CRSF-PWM-Stabilizer/wiki/Building-from-Source#attitude-estimate).
 - **Rescue** on CH8: levels the model with the motor off; once level, the
   pilot's throttle is allowed again, capped (default 40 %).
 - **Gain knob** on CH9 (like the FrSky SR6): −100 % = lowest gain, +100 % =

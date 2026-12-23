@@ -6,7 +6,7 @@
 #define FW_NAME         "CRSF-PWM Stab" // no slash (Lua would show it as _)
 #define FW_SERIAL       0x4D535442u     // "MSTB"
 #define FW_VERSION_MAJ  1
-#define FW_VERSION_MIN  1
+#define FW_VERSION_MIN  2
 #define FW_VERSION_PAT  0
 
 #define SYSCLK_HZ       64000000u   // HSI16 + PLL (x8 / 2)

@@ -324,6 +324,7 @@ int main(void) {
             stab_run(state == 1, mpu_ok && att.cal_done, armed, now);
             // on the ground: disarmed, throttle low, motor off (Restart / Defaults / bootloader allowed)
             param_ground = !((cfg.ch_arm && armed) || (state == 1 && crsf_ch_us[2] >= 1100) || st.thr_us > PWM_MOTOR_OFF);
+            att_set_ctrl(!param_ground, st.thr_us);    // flight phase + throttle burst for the attitude estimate
             outputs_set_rate(RATE_HZ[cfg.servo_hz & 3u], RATE_HZ[cfg.thr_hz & 3u]);
             // mixer by wing type: axis commands [us from center]
             int32_t A = st.d[AX_AIL], E = st.d[AX_ELE], R = st.d[AX_RUD];
@@ -445,6 +446,7 @@ int main(void) {
             ts(&t, " gk="); tu(&t, st.gain_k);
             ts(&t, " thr="); tu(&t, st.thr_us);
             ts(&t, " arm="); tu(&t, armed);
+            ts(&t, " aw="); tu(&t, att.aw); ts(&t, " fl="); tu(&t, att.flight); ts(&t, " hold="); tu(&t, att.hold);
             ts(&t, "\r\n");
             // second line: sensors and system (both must fit into the 256 B buffer)
             ts(&t, "[diag2] alt="); ti(&t, baro.alt_cm); ts(&t, " vs="); ti(&t, baro.vario_cms);

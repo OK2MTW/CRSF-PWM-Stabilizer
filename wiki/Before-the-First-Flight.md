@@ -17,6 +17,9 @@
       Wrong direction → *Dir* of that axis.
 - [ ] Mode **Stabilization**: quick rotations are damped in the right
       direction on all three axes.
+- [ ] Mode **Leveling**, model level: push it sharply forward and pull it
+      back along the fuselage. The elevator must **not** deflect noticeably
+      and the `mstel` horizon must stay level (firmware 1.2.0 or newer).
 - [ ] Gain knob: at −100 % no correction, at +100 % full correction.
 - [ ] **ARM:** motor does not start while disarmed; arming works only with
       throttle low.
@@ -29,7 +32,12 @@
 
 ## On the field
 
-- [ ] Power-up with the model **still** (gyro calibration, FM `CAL`).
+- [ ] Firmware **1.2.0 or newer**. Older versions let acceleration (launch,
+      climb-out) and long turns tilt the attitude estimate; Leveling could
+      then push the nose down.
+- [ ] Power-up with the model **still** (gyro calibration, FM `CAL`), then
+      keep it still about 10 s more before arming (the gyro zero is
+      fine-tuned at rest).
 - [ ] Range check of the ELRS link.
 - [ ] First take-off in **Off**, trim the model.
 - [ ] At a safe height switch to **Stabilization** with a low gain (knob

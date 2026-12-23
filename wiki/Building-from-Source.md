@@ -43,7 +43,7 @@ The version is taken from `firmware/board.h` (`FW_VERSION_MAJ/MIN/PAT`).
 | `bootloader/` | FCBL 1.0.0 bootloader, binary only (`fcbl-1.0.0.bin`, source in [FCBL](https://github.com/OK2MTW/FCBL)), ≤ 10 kB at `0x08000000` |
 | `firmware/` | application at `0x08003000` |
 | `firmware/main.c` | main loop, link state, ARM, outputs, telemetry, debug output |
-| `firmware/attitude.c` | attitude estimate (gravity vector rotated by the gyro, pulled to the accelerometer, CORDIC atan2) |
+| `firmware/attitude.c` | attitude estimate, see [below](#attitude-estimate) |
 | `firmware/stab.c` | flight modes, gains, stick priority, Rescue, failsafe |
 | `firmware/calib.c`, `mag.c` | accelerometer calibration, Self Check, compass |
 | `firmware/crsf.c`, `params.c` | CRSF frames, parameter tree (0x2B/0x2C/0x2D) |
@@ -55,6 +55,47 @@ The version is taken from `firmware/board.h` (`FW_VERSION_MAJ/MIN/PAT`).
 | `tools/msfw_pc.py` | runs `msfw.lua` on a PC (lupa) against the module on a serial port, for testing the radio update |
 | `tools/gps_sim.py` | GPS simulator (NMEA, CASIC, u-blox) on a serial port |
 | `tools/diagram/` | generator of the wiring drawings (`npm install`, `node wiring.mjs`) |
+| `tools/att-sim/` | flight simulation of the attitude estimate (`gcc -O2 -o sim tools/att-sim/sim.c -lm`) |
+
+## Attitude estimate
+
+Since firmware 1.2.0. The accelerometer cannot tell gravity from
+acceleration: speeding up reads as "nose up", braking as "nose down", and in a
+coordinated turn it always reads "level". The old filter (up to 1.1.0) pulled
+the estimate towards the accelerometer with a ~2 s time constant whenever it
+read 0.75–1.25 g. During a climb-out or a long turn the estimate drifted by up
+to 20°, and Leveling then pushed the nose down or rolled the wrong way.
+
+How it works now:
+
+- The attitude comes from the **gyro** (the gravity vector is rotated by all
+  three rates). Acceleration does not affect the gyro.
+- The **accelerometer only slowly corrects the gyro drift**, and only while it
+  measures gravity alone: total within 0.02–0.08 g of 1 g, rotation below
+  20–60 °/s, no turn (heading rate below 3–10 °/s, for roll).
+- **Gyro only for 2.5 s** after a shock or throw (more than 0.35 g off) and
+  after a quick throttle increase (+150 µs within 0.5 s).
+- **In flight** the correction is weak and capped: roll ~3 s, pitch ~10 s
+  (forward/backward acceleration affects pitch), at most 2 °/s.
+- **On the ground at rest** (no ARM, motor off, still for 3 s) it settles
+  within ~0.5 s and trims the gyro zero (±3 °/s around the power-up
+  calibration). The flight phase starts with ARM, a running motor or a throw,
+  so it also covers a glider launched without a motor.
+
+Simulation (`tools/att-sim`), largest error, old → new filter:
+
+| Manoeuvre | Old | New |
+| --- | --- | --- |
+| hand launch, climb-out at 15° | 7.0° | 0.9° |
+| 30° turn for 20 s | 20.6° | 1.6° |
+| acceleration 0.3 g, braking 0.5 g | 20.7° | 3.6° |
+| tail slide | 15.1° | 4.3° |
+| loop | 1.1° | 1.7° |
+| glider after DISARM, gentle turns | 15.4° | 3.8° |
+| glider thrown without ARM, 25° turn | 16.1° | 0.6° |
+| 5 min mixed flight | 19.6° | 3.2° |
+
+The simulation is only a model. **Not flight-tested yet.**
 
 ## Flash layout
 
@@ -77,4 +118,7 @@ calibrations after an update.
 Without a GPS, UART2 (115200 Bd) prints alternating `[diag]` and `[diag2]`
 lines every 100 ms: link state and RC frame rate, sensors, loop time, attitude,
 calibrated accelerometer (mg), mode, corrections, gain, throttle, altitude,
-vario, baro temperature, magnetometer and heading.
+vario, baro temperature, magnetometer and heading. The attitude estimate adds
+`aw=` (how much the accelerometer is trusted right now, 0–100 %), `fl=`
+(1 = flight phase) and `hold=` (1 = gyro only after a shock or a throttle
+burst).
