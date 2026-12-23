@@ -32,7 +32,7 @@
 
 ## On the field
 
-- [ ] Firmware **1.2.0 or newer**. Older versions let acceleration (launch,
+- [ ] Firmware **1.3.0 or newer** (launch help, ±2000 °/s gyro range). Versions before 1.2.0 let acceleration (launch,
       climb-out) and long turns tilt the attitude estimate; Leveling could
       then push the nose down.
 - [ ] Power-up with the model **still** (gyro calibration, FM `CAL`), then

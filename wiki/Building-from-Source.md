@@ -55,6 +55,7 @@ The version is taken from `firmware/board.h` (`FW_VERSION_MAJ/MIN/PAT`).
 | `tools/msfw_pc.py` | runs `msfw.lua` on a PC (lupa) against the module on a serial port, for testing the radio update |
 | `tools/gps_sim.py` | GPS simulator (NMEA, CASIC, u-blox) on a serial port |
 | `tools/diagram/` | generator of the wiring drawings (`npm install`, `node wiring.mjs`) |
+| `tools/stab-sim/` | closed-loop flight scenarios: a simple airplane flown by the real `attitude.c` and `stab.c` (`sh tools/stab-sim/run.sh`) |
 | `tools/att-sim/` | flight simulation of the attitude estimate (`gcc -O2 -o sim tools/att-sim/sim.c -lm`) |
 
 ## Attitude estimate
@@ -81,6 +82,14 @@ How it works now:
   within ~0.5 s and trims the gyro zero (±3 °/s around the power-up
   calibration). The flight phase starts with ARM, a running motor or a throw,
   so it also covers a glider launched without a motor.
+- **Uncertainty** (since 1.3.0): the filter tracks its own possible error for
+  roll and pitch (2 % of the rotated angle, saturated gyro, sensor outage,
+  lasting disagreement with the accelerometer). While it is high, the estimate
+  settles faster and the centrifugal acceleration is subtracted using a typical
+  speed of 13 m/s. Above 30° the angle control fades, above 60° only the rates
+  are damped.
+- **Gyro range ±2000 °/s** (since 1.3.0, before ±1000): a spin must not
+  saturate it.
 
 Simulation (`tools/att-sim`), largest error, old → new filter:
 
@@ -121,4 +130,4 @@ calibrated accelerometer (mg), mode, corrections, gain, throttle, altitude,
 vario, baro temperature, magnetometer and heading. The attitude estimate adds
 `aw=` (how much the accelerometer is trusted right now, 0–100 %), `fl=`
 (1 = flight phase) and `hold=` (1 = gyro only after a shock or a throttle
-burst).
+burst) and `unc=` (own uncertainty of the attitude in degrees).

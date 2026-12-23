@@ -251,6 +251,7 @@ int main(void) {
     uint16_t t_loop = micros16(), t_sample = t_loop;
     uint32_t samples = 0, samples_last = 0, sample_hz = 0;
     uint16_t loop_max = 0;
+    uint32_t t_good = millis();
     mpu_raw_t raw = { 0 }, cor = { 0 };
     uint8_t mount = cfg.mount;
     uint8_t armed = 0, arm_prev = 1;                // arm_prev 1: ARM only after switching from the low position
@@ -270,12 +271,17 @@ int main(void) {
         }
         int ir = i2c_poll();
         if (ir == I2C_DONE) {
-            mpu_parse(&raw);
+            if (!mpu_parse(&raw)) {                 // asleep after a power dip: set it up again
+                if (++mpu_fail >= 50) mpu_ok = 0;
+                continue;
+            }
             uint16_t ts_us = micros16();
             uint16_t dt = (uint16_t)(ts_us - t_sample);
             t_sample = ts_us;
             calib_sample(&raw);
             sensor_correct(&raw, &cor);
+            if (now - t_good > 20) att_gap(now - t_good);
+            t_good = now;
             att_update(&cor, dt);
             samples++;
             mpu_fail = 0;
@@ -285,10 +291,13 @@ int main(void) {
         } else if (ir == I2C_ERR) {
             if (++mpu_fail >= 50) mpu_ok = 0;       // 0.1 s without data -> sensor error
         }
-        if (!mpu_ok && now - t_rescan >= 1000) {    // retry the sensor
+        const int air = att.cal_done && (att.flight || !param_ground);
+        if (!mpu_ok && now - t_rescan >= (air ? 250u : 1000u)) {    // retry the sensor
             t_rescan = now;
             i2c_init();
-            sensors_scan();
+            // in flight only wake the sensor up and keep the gyro zero (a new calibration needs rest)
+            if (air) { if (!mpu_resume()) { mpu_ok = 1; mpu_fail = 0; } }
+            else sensors_scan();
             t_loop = t_sample = micros16();
         }
 
@@ -447,6 +456,7 @@ int main(void) {
             ts(&t, " thr="); tu(&t, st.thr_us);
             ts(&t, " arm="); tu(&t, armed);
             ts(&t, " aw="); tu(&t, att.aw); ts(&t, " fl="); tu(&t, att.flight); ts(&t, " hold="); tu(&t, att.hold);
+            ts(&t, " unc="); ti(&t, (att.unc[0] > att.unc[1] ? att.unc[0] : att.unc[1]) / 1000000);
             ts(&t, "\r\n");
             // second line: sensors and system (both must fit into the 256 B buffer)
             ts(&t, "[diag2] alt="); ti(&t, baro.alt_cm); ts(&t, " vs="); ti(&t, baro.vario_cms);

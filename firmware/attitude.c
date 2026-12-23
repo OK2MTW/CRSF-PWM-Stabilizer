@@ -3,12 +3,12 @@
 #include "attitude.h"
 
 #define CAL_SAMPLES     512         // ~1 s at 500 Hz
-#define CAL_SPREAD      80          // max. gyro spread at rest [LSB] (~2.4 dps)
+#define CAL_SPREAD      40          // max. gyro spread at rest [raw LSB, 16.4/dps] (~2.4 dps)
 #define DT_MAX_US       20000u
 #define ONE             (1L << 20)  // |G| = 1 g (accelerometer LSB << 8)
 
-// --- parameters (verified by the simulation tools/att-sim, same as FlightControler FW 1.7.0) ---
-// accelerometer in 1/1024 g, gyro in LSB (32.8 LSB = 1 dps), times in us
+// --- parameters (verified by the simulation tools/att-sim, same logic as FlightControler FW 1.8.0) ---
+// accelerometer in 1/1024 g, gyro in units of 1/32.8 dps, times in us
 #define ACC_LPF_SHIFT   4           // accelerometer low-pass ~32 ms at 500 Hz (motor vibration)
 #define ACC_GATE_LO     20          // | |a| - 1 g | below 0.02 g: full trust
 #define ACC_GATE_HI     82          // above 0.08 g: none (0.3 g forward = 1.044 g)
@@ -34,6 +34,22 @@
 #define KI_GROUND       2365
 #define BIAS_TRIM       (98L << 16) // +-3 dps around the start-up calibration
 
+// uncertainty of the attitude [1e-6 deg]
+#define UDEG            1000000
+#define GYRO_SAT_RAW    31980       // 1950 dps: saturated
+#define UNC_ROT_MAX     (30 * UDEG) // the scale error (2 % of the angle) counts up to here
+#define UNC_MAX         (90 * UDEG)
+#define BOOST_LO        (4 * UDEG)  // weak flight correction up to here ...
+#define BOOST_HI        (20 * UDEG) // ... fast above
+#define K_BOOST_ROLL    11276       // Kp 1.5
+#define K_BOOST_PITCH   4510        // Kp 0.6 (forward acceleration spoils pitch)
+#define CORR_MAX_BOOST  20992       // 40 dps
+#define V_NOM_K         739         // 13 m/s: rate [1/32.8 dps] * 739 >> 10 = centrifugal acceleration [1/1024 g]
+#define BOOST_GATE_LO   102         // 0.10 g after subtracting the turn
+#define BOOST_GATE_HI   358         // 0.35 g
+#define DISAGREE_E      1731        // sin 25 deg, Q12 (0.3 g forward gives only 17 deg)
+#define DISAGREE_US     1500000
+
 // atan(2^-i) in 1e-5 degree
 static const int32_t ATAN_T[16] = {
     4500000, 2656505, 1403624, 712502, 357633, 178991, 89517, 44761,
@@ -52,7 +68,8 @@ static uint16_t cal_n;
 static uint8_t ctrl_flight;         // from the main loop
 static uint16_t ctrl_thr = 988;
 static uint16_t thr_ref = 988;
-static int32_t thr_win_us, hold_us, still_us;
+static int32_t thr_win_us, hold_us, still_us, dis_us;
+static int32_t load_f = 1024 << 4;
 static uint8_t in_flight;
 
 int32_t cordic_atan2(int32_t y, int32_t x, int32_t *mag) {
@@ -93,7 +110,20 @@ void att_reset(void) {
     att.cal_done = 0;
     init = 0;
     in_flight = 0;
-    hold_us = still_us = 0;
+    hold_us = still_us = dis_us = 0;
+    att.unc[0] = att.unc[1] = 0;
+    att.conf = 1000;
+}
+
+void att_gap(uint32_t ms) {
+    if (!init || !att.cal_done) return;
+    if (ms > 5000) ms = 5000;
+    int32_t r = 0;
+    for (int i = 0; i < 3; i++) r += absi(att.rate[i]);
+    for (int i = 0; i < 2; i++) {
+        int64_t u = att.unc[i] + (int64_t)ms * (20 + r / 33) * 1000;    // it may have kept rotating meanwhile
+        att.unc[i] = u > UNC_MAX ? UNC_MAX : (int32_t)u;
+    }
 }
 
 void att_set_ctrl(uint8_t flight, uint16_t thr_us) {
@@ -112,7 +142,7 @@ static void calibrate(const int16_t g[3]) {
         if (cal_max[i] - cal_min[i] > CAL_SPREAD) { cal_n = 0; return; }   // movement -> restart
     }
     if (++cal_n >= CAL_SAMPLES) {
-        for (int i = 0; i < 3; i++) bias[i] = bias0[i] = (int32_t)((int64_t)cal_sum[i] * 65536 / CAL_SAMPLES);
+        for (int i = 0; i < 3; i++) bias[i] = bias0[i] = (int32_t)((int64_t)cal_sum[i] * 2 * 65536 / CAL_SAMPLES);
         att.cal_done = 1;
     }
 }
@@ -122,6 +152,8 @@ static void angles(void) {
     for (int i = 0; i < 3; i++) att.g[i] = G[i] >> 8;
     att.roll = cordic_atan2(G[1], G[2], &m);
     att.pitch = cordic_atan2(G[0], m, 0);
+    att.cos_pitch = m >> 10;
+    att.cos_roll = m > 1024 ? (int32_t)(((int64_t)G[2] << 10) / m) : 1024;
 }
 
 void att_update(const mpu_raw_t *r, uint32_t dt_us) {
@@ -149,20 +181,32 @@ void att_update(const mpu_raw_t *r, uint32_t dt_us) {
     int32_t w16[3];
     uint32_t r2 = 0;
     for (int i = 0; i < 3; i++) {
-        w16[i] = att.cal_done ? ((int32_t)g[i] << 4) - (bias[i] >> 12) : 0;
+        w16[i] = att.cal_done ? ((int32_t)g[i] << 5) - (bias[i] >> 12) : 0;
         int32_t w = w16[i] >> 4;
-        att.rate[i] = (int16_t)clampi(w, -32768, 32767);
+        att.rate[i] = w;
+        w >>= 2;                                    // 3 x 2000 dps must fit
         r2 += (uint32_t)(w * w);
     }
-    const int32_t rate = (int32_t)isqrt32(r2);
+    const int32_t rate = (int32_t)isqrt32(r2) << 2;
 
     if (!init || !att.cal_done) {                   // accelerometer only until calibrated
         for (int i = 0; i < 3; i++) G[i] = U[i] << 6;
         init = 1;
-        att.aw = 100; att.acc_ok = 1; att.flight = 0; att.hold = 0;
+        att.aw = 100; att.acc_ok = 1; att.flight = 0; att.hold = 0; att.still = 0;
+        att.unc[0] = att.unc[1] = 0; att.conf = 1000; att.load = 1024; att.fwd = 0;
+        load_f = 1024 << 4;
         angles();
         return;
     }
+
+    // ---- uncertainty ----
+    if (absi(g[0]) > GYRO_SAT_RAW || absi(g[1]) > GYRO_SAT_RAW || absi(g[2]) > GYRO_SAT_RAW)
+        for (int i = 0; i < 2; i++) att.unc[i] += (int32_t)((uint32_t)rate * dt_us / 66u);     // half of the rotation is unknown
+    else {
+        const int32_t add = (int32_t)((uint32_t)rate * dt_us / 1640u);
+        for (int i = 0; i < 2; i++) if (att.unc[i] < UNC_ROT_MAX) att.unc[i] += add;
+    }
+    for (int i = 0; i < 2; i++) if (att.unc[i] > UNC_MAX) att.unc[i] = UNC_MAX;
 
     // ---- phase: on the ground / in flight ----
     const int still = rate < STILL_RATE && dev < STILL_ACC;
@@ -189,8 +233,32 @@ void att_update(const mpu_raw_t *r, uint32_t dt_us) {
 
     // turn: in a coordinated turn the accelerometer always reads "level" (gravity + centrifugal
     // force point along Z), so roll from the gyro only. Heading rate = rotation about vertical.
-    const int32_t psi = absi((att.rate[0] * V[0] + att.rate[1] * V[1] + att.rate[2] * V[2]) >> 14);
+    const int32_t psi = absi(((att.rate[0] >> 2) * V[0] + (att.rate[1] >> 2) * V[1] + (att.rate[2] >> 2) * V[2]) >> 12);
     const int32_t wturn = ramp_w(psi, TURN_LO, TURN_HI);
+
+    // uncertain attitude: a model with a wrong bank turns, and in a turn the accelerometer reads
+    // "level". Subtract the centrifugal acceleration at a typical speed - then bank is visible.
+    int32_t bst[2];
+    for (int i = 0; i < 2; i++) bst[i] = clampi((att.unc[i] - BOOST_LO) / ((BOOST_HI - BOOST_LO) / 1024), 0, 1024);
+    const int32_t boost = bst[0] > bst[1] ? bst[0] : bst[1];
+    int32_t wb = 0, wbp = 0, eb0 = 0, eb1 = 0, eb2 = 0;
+    if (in_flight && boost > 0 && !hold && a_ok && rate < RATE_GATE_HI) {
+        const int32_t b[3] = { Af[0] >> 10, (Af[1] >> 10) - ((att.rate[2] * V_NOM_K) >> 10),
+                               (Af[2] >> 10) + ((att.rate[1] * V_NOM_K) >> 10) };
+        const int32_t bN = (int32_t)isqrt32((uint32_t)(b[0] * b[0]) + (uint32_t)(b[1] * b[1]) + (uint32_t)(b[2] * b[2]));
+        if (bN >= ACC_MIN) {
+            wb = (ramp_w(absi(bN - 1024), BOOST_GATE_LO, BOOST_GATE_HI) * ramp_w(rate, RATE_GATE_LO, RATE_GATE_HI)) >> 10;
+            wbp = (wb * bst[1]) >> 10;
+            wb = (wb * bst[0]) >> 10;
+            const int32_t B[3] = { (b[0] << 14) / bN, (b[1] << 14) / bN, (b[2] << 14) / bN };
+            eb0 = (B[1] * V[2] - B[2] * V[1]) >> 14;
+            eb1 = (B[2] * V[0] - B[0] * V[2]) >> 14;
+            eb2 = (B[0] * V[1] - B[1] * V[0]) >> 14;
+        }
+    }
+    const int32_t cmax = CORR_MAX + (((CORR_MAX_BOOST - CORR_MAX) / 16 * boost) >> 6);
+    int32_t settle[2] = { 0, 0 };                   // how fast the uncertainty decays [Q10 1/s]
+    int disagree = 0;
 
     // error e = U x V [Q14 rad]: rotates the estimate towards the measured gravity
     int32_t c[3] = { 0, 0, 0 };
@@ -198,19 +266,40 @@ void att_update(const mpu_raw_t *r, uint32_t dt_us) {
         int32_t e[3] = { (U[1] * V[2] - U[2] * V[1]) >> 14,
                          (U[2] * V[0] - U[0] * V[2]) >> 14,
                          (U[0] * V[1] - U[1] * V[0]) >> 14 };
+        const int32_t es[3] = { e[0] >> 2, e[1] >> 2, e[2] >> 2 };
+        disagree = ((wt * wturn) >> 10) > 512 && es[0] * es[0] + es[1] * es[1] + es[2] * es[2] > DISAGREE_E * DISAGREE_E;
         // fast correction only on the ground at rest; a model moved by hand (or a steady glide
         // that looked like the ground) gets the weak flight correction
         if (in_flight || !still) {
-            c[0] = clampi(((((e[0] * K_ROLL) >> 12) * wt) >> 10) * wturn >> 10, -CORR_MAX, CORR_MAX);
-            c[1] = clampi((((e[1] * K_PITCH) >> 12) * wt) >> 10, -CORR_MAX, CORR_MAX);
-            c[2] = clampi(((((e[2] * K_ROLL) >> 12) * wt) >> 10) * wturn >> 10, -CORR_MAX, CORR_MAX);
+            const int32_t kr = (K_ROLL * (1024 - bst[0])) >> 10;
+            const int32_t kp = (K_PITCH * (1024 - bst[1])) >> 10;
+            c[0] = ((((e[0] * kr) >> 12) * wt) >> 10) * wturn >> 10;
+            c[1] = (((e[1] * kp) >> 12) * wt) >> 10;
+            c[2] = ((((e[2] * kr) >> 12) * wt) >> 10) * wturn >> 10;
+            settle[0] = ((((kr * 279) >> 11) * wt) >> 10) * wturn >> 10;    // Kp
+            settle[1] = (((kp * 279) >> 11) * wt) >> 10;
         } else {
             for (int i = 0; i < 3; i++) c[i] = (((e[i] * K_GROUND) >> 12) * wt) >> 10;
+            settle[0] = settle[1] = 2 * wt;
             for (int i = 0; i < 2; i++)             // gyro zero (roll / pitch; the accelerometer can't see yaw)
-                    bias[i] = clampi(bias[i] - (int32_t)(((int64_t)e[i] * (int32_t)dt_us * KI_GROUND) >> 20),
-                                     bias0[i] - BIAS_TRIM, bias0[i] + BIAS_TRIM);
+                bias[i] = clampi(bias[i] - (int32_t)(((int64_t)e[i] * (int32_t)dt_us * KI_GROUND) >> 20),
+                                 bias0[i] - BIAS_TRIM, bias0[i] + BIAS_TRIM);
         }
     }
+
+    if (in_flight || !still) {
+        c[0] += (((eb0 * K_BOOST_ROLL) >> 12) * wb) >> 10;
+        c[1] += (((eb1 * K_BOOST_PITCH) >> 12) * wbp) >> 10;
+        c[2] += (((eb2 * K_BOOST_ROLL) >> 12) * wb) >> 10;
+        settle[0] += (wb * 3) >> 1;
+        settle[1] += (wbp * 614) >> 10;
+        for (int i = 0; i < 3; i++) c[i] = clampi(c[i], -cmax, cmax);
+    }
+    // lasting large disagreement in calm flight = the attitude is lost
+    if (!disagree) dis_us = 0;
+    else if (dis_us < DISAGREE_US) dis_us += (int32_t)dt_us;
+    else for (int i = 0; i < 2; i++) if (att.unc[i] < 30 * UDEG) att.unc[i] = 30 * UDEG;
+    for (int i = 0; i < 2; i++) att.unc[i] -= (int32_t)(((int64_t)att.unc[i] * ((settle[i] * (int32_t)dt_us) >> 5)) >> 25);     // * settle/1024 * dt/1e6
 
     // ---- rotate the gravity vector: dG/dt = G x w ----
     // w [1/16 LSB] -> rad/s: 1/16 * 1/32.8 * pi/180; * dt [us] * 1e-6 -> * 585 / 2^44
@@ -238,5 +327,10 @@ void att_update(const mpu_raw_t *r, uint32_t dt_us) {
     att.acc_ok = wt > 0;
     att.flight = in_flight;
     att.hold = (uint8_t)hold;
+    att.still = (uint8_t)still;
+    att.conf = clampi((60 * UDEG - (att.unc[0] > att.unc[1] ? att.unc[0] : att.unc[1])) / (30 * UDEG / 1000), 0, 1000);
+    load_f += ((A[2] << 2) - load_f) / 6;           // ~10 ms
+    att.load = load_f >> 4;
+    att.fwd = (Af[0] >> 10) - (G[0] >> 10);
     angles();
 }

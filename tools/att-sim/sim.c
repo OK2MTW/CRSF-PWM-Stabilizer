@@ -9,7 +9,7 @@
 // Model: true attitude from Euler angles, speed V along the body X axis (no
 // slip). Accelerometer = specific force (up) in body axes, body acceleration =
 // (dV/dt, r*V, -q*V). Sensor values are integers as from the MPU-6050
-// (4096 LSB/g, 32.8 LSB/dps), with noise, motor vibration by throttle and a
+// (4096 LSB/g, 16.4 LSB/dps), with noise, motor vibration by throttle and a
 // residual gyro zero error.
 #include "../../firmware/attitude.c"
 #include <math.h>
@@ -148,9 +148,9 @@ static result_t run(scenario_t sc, double T, int use_new, int csv, const char *n
         double a[3] = { -a_frd[0], a_frd[1], a_frd[2] };
         double w[3] = { w_frd[0], -w_frd[1], -w_frd[2] };          // dps
         mpu_raw_t raw = { sat16(a[0] * 4096), sat16(a[1] * 4096), sat16(a[2] * 4096),
-                          sat16(w[0] * 32.8), sat16(w[1] * 32.8), sat16(w[2] * 32.8), 0 };
+                          sat16(w[0] * 16.4), sat16(w[1] * 16.4), sat16(w[2] * 16.4), 0 };
         double ai[3] = { raw.ax / 4096.0, raw.ay / 4096.0, raw.az / 4096.0 };
-        double wi[3] = { raw.gx / 32.8 * D2R, raw.gy / 32.8 * D2R, raw.gz / 32.8 * D2R };
+        double wi[3] = { raw.gx / 16.4 * D2R, raw.gy / 16.4 * D2R, raw.gz / 16.4 * D2R };
         // the main loop: flight = ARM, throttle output
         uint16_t thr_us = s.armed ? (uint16_t)(988 + (s.thr + 100) / 200 * 1024) : 988;
         att_set_ctrl((uint8_t)s.armed, thr_us);

@@ -18,6 +18,8 @@ typedef struct {
     uint8_t  req_level_nocal;   // Level/Rescue requested without ACC calibration
     uint8_t  rescue_level;  // Rescue: model is level, throttle allowed
     uint16_t gain_k;        // gain knob factor 0-1000
+    uint16_t launch;        // launch assistance 0-1000 (0 = off)
+    uint8_t  spin;          // Rescue / link loss: stopping a spin
 } stab_out_t;
 
 extern stab_out_t st;

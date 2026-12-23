@@ -35,6 +35,31 @@ damped in all modes.
 
 At 100 % gain an angle error of 15° gives full deflection.
 
+Since firmware 1.3.0 the outward stick also fades out over the next 10° beyond
+a limit, so full elevator cannot force the model into a stall-high attitude.
+**Fly loops and rolls in Stabilization or Off.**
+
+### From the throw to the landing (since 1.3.0)
+
+**Simulated only, not flight-tested.** Both modes are meant to stay on for the
+whole flight:
+
+- **Hand launch:** a throw with the motor running (above 20 %) is recognized.
+  For about 5 s the nose is held at least 6° up (at most 30 % elevator, the
+  stick has priority) and the stabilizer pushes down by 15 % at most. In
+  Stabilization the wings are leveled too during that time (needs the
+  accelerometer calibration). Throttle is never changed.
+- **After aerobatics** the attitude settles within a few seconds.
+- **Inverted or on edge** the wings are leveled first, then the nose.
+- **Pulling out of a dive** is limited to protect the wing: the up correction
+  fades between 3 and 4.5 g. Your own elevator is not limited.
+- **Spin** (Rescue, link loss): ailerons neutral, no up elevator, rudder
+  against the rotation until it slows down.
+- **Sensor outage** above 0.1 s: the sticks go straight to the servos. The
+  sensor is set up again in flight without a new calibration.
+
+The module does not measure airspeed, so it **cannot prevent a stall**.
+
 ### Stick priority
 
 *Prio AIL / ELE / RUD* (10–100 %): the stick deflection (in % of the travel
